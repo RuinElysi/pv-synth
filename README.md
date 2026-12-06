@@ -9,6 +9,10 @@
 Batch synthetic image generation for photovoltaic defect datasets, driven by a
 local [Draw Things](https://drawthings.ai/) server running on an iPad.
 
+![example](docs/images/example.jpg)
+
+<sub>↑ 由电脑发命令、iPad 远程生成的第一张图：512×512，12 步，约 6.5 秒。</sub>
+
 > 状态：`v0.1` — 队列 / 断点续跑 / 重试 / 日志已可用，领域包（`pv`）仍是**待校正的草稿**。
 > 已在真机验证：iPad Pro（M5）+ Draw Things，远程调用出图，冷启动约 18 秒、模型驻留后约 6.5 秒（512×512，12 步）。
 
@@ -111,6 +115,7 @@ pv-synth gen -p prompts.csv -c examples/config.example.json --out output
 | [docs/IPAD-SETUP.md](docs/IPAD-SETUP.md) | iPad 端 API Server 配置 + 真实排障记录（含 5 个坑） |
 | [docs/APPLICATIONS.md](docs/APPLICATIONS.md) | 应用场景与能力边界：这套东西还能干什么 |
 | [docs/DATASETS.md](docs/DATASETS.md) | 公开数据集起点与许可注意事项 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更记录与已知限制 |
 
 ## 设计说明（为什么这么写）
 

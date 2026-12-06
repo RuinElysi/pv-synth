@@ -1,11 +1,11 @@
 {
-  "_comment": "Example payload only. The safest source of truth is the config JSON exported from Draw Things (three-dot menu -> Save configuration). Keys below follow the Automatic1111 HTTP convention.",
+  "_comment": "EXAMPLE ONLY. The only payload keys verified against a real Draw Things device are prompt / steps / width / height. Everything else follows the Automatic1111 convention and may be ignored or rejected by your Draw Things version. For real work, export a configuration from the app (three-dot menu -> Save configuration) and use that JSON instead.",
   "model": "sdxl_base_v1.0_q8p.ckpt",
-  "steps": 25,
+  "steps": 12,
+  "width": 512,
+  "height": 512,
   "cfg_scale": 6,
-  "width": 1024,
-  "height": 1024,
-  "sampler": "DPM++ 2M Karras",
+  "sampler_name": "DPM++ 2M Karras",
   "seed": -1,
   "batch_size": 1,
   "negative_prompt": "blurry, lowres, watermark, text"
