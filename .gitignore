@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Local state (NEVER commit these)
+done.json
+output/
+logs/
+*.log
+
+# Local config may contain your device IP
+examples/config.json
+config.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

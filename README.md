@@ -1,0 +1,120 @@
+# pv-synth
+
+[![CI](https://github.com/RuinElysi/pv-synth/actions/workflows/ci.yml/badge.svg)](https://github.com/RuinElysi/pv-synth/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+**把一台 iPad 变成局域网里的图片生成节点，为光伏缺陷检测批量生产合成样本。**
+
+Batch synthetic image generation for photovoltaic defect datasets, driven by a
+local [Draw Things](https://drawthings.ai/) server running on an iPad.
+
+> 状态：`v0.1` — 队列 / 断点续跑 / 重试 / 日志已可用，领域包（`pv`）仍是**待校正的草稿**。
+
+---
+
+## 为什么做这个
+
+光伏组件的缺陷检测模型需要大量标注数据，但真实的缺陷样本（热斑、隐裂、积灰…… ）
+**获取成本高、类别极不平衡**。合成数据是一种低成本的补充手段。
+
+这个工具解决的是「最后一公里」的工程问题：
+
+- 手动一张张出图 → 没法批量
+- 批量脚本跑一半断了 → 全部重来
+- 生成 500 张 → 不知道哪张能用
+
+它把这些包成了**可重复、可中断、可续跑**的流程。
+
+## 它不做什么
+
+- ❌ 不训练检测模型（只生产数据）
+- ❌ 不保证合成数据一定能提升下游精度（那是需要实验验证的研究问题）
+- ❌ 不能替代真实数据（合成数据是补充，不是替代）
+
+---
+
+## 安装
+
+```bash
+git clone https://github.com/RuinElysi/pv-synth.git
+cd pv-synth
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -e ".[dev]"
+```
+
+## 快速开始
+
+**1. 在 iPad 上打开渲染服务**（详见 [docs/IPAD-SETUP.md](docs/IPAD-SETUP.md)）
+
+**2. 检查是否连得上**
+
+```bash
+pv-synth doctor --url http://192.168.1.50:7860
+```
+
+**3. 生成任务表，跑起来**
+
+```bash
+pv-synth template --pack pv --out prompts.csv   # 生成可直接编辑的任务表
+pv-synth gen -p prompts.csv -c examples/config.example.json --out output
+```
+
+跑完看 `output/`，没有的图再跑一次即可 —— **已完成的会自动跳过**。
+
+---
+
+## 命令
+
+| 命令 | 作用 |
+|---|---|
+| `pv-synth doctor` | 测试渲染节点是否可达，并打印排查清单 |
+| `pv-synth packs` | 列出所有领域包 |
+| `pv-synth template --pack pv` | 导出该包的任务表 CSV |
+| `pv-synth gen -p a.csv -c b.json` | 批量生成（幂等、可中断续跑） |
+
+`gen` 的关键参数：
+
+| 参数 | 含义 |
+|---|---|
+| `--limit N` | 只跑前 N 条，用来试水 |
+| `--verbose` | 打开调试日志 |
+| `DT_URL` 环境变量 | 默认的服务器地址 |
+
+---
+
+## 设计说明（为什么这么写）
+
+**为什么先用 HTTP 而不是 gRPC？**
+一个 POST 请求 + base64 返回，用 `curl` 就能验证。出问题时能立刻区分「网络问题」还是「参数问题」。gRPC 可以在后面加，不影响队列逻辑。
+
+**为什么要有 `done.json`？**
+幂等。跑 200 张中途断掉，重启后只补没做的。没有它，每次中断都要从头再来。
+
+**为什么每张之间要 sleep 3 秒？**
+设备会过热降频。连续满载反而更慢 —— 让它喘口气，总时长更短。
+
+**为什么领域包是独立模块？**
+这样「工程」和「专业知识」解耦。工程部分可以稳定迭代，领域知识等你学了专业课再往里填。
+
+---
+
+## 路线图
+
+- [x] v0.1 批量队列 / 幂等 / 重试 / 日志 / CI
+- [ ] v0.2 领域包校正（对照公开数据集）+ LoRA 挂载说明
+- [ ] v0.3 自动筛图（去重 / 纯色检测 / CLIP 相似度）+ 数据集导出（COCO / YOLO）
+- [ ] v0.4 gRPC 后端
+
+## 贡献
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。最低要求：`ruff check` 和 `pytest` 通过。
+
+## License
+
+MIT

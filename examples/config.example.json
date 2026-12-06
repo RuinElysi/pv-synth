@@ -1,0 +1,12 @@
+{
+  "_comment": "Example payload only. The safest source of truth is the config JSON exported from Draw Things (three-dot menu -> Save configuration). Keys below follow the Automatic1111 HTTP convention.",
+  "model": "sdxl_base_v1.0_q8p.ckpt",
+  "steps": 25,
+  "cfg_scale": 6,
+  "width": 1024,
+  "height": 1024,
+  "sampler": "DPM++ 2M Karras",
+  "seed": -1,
+  "batch_size": 1,
+  "negative_prompt": "blurry, lowres, watermark, text"
+}

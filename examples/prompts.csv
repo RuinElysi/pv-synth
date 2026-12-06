@@ -1,0 +1,4 @@
+id,prompt,negative
+pv_hotspot_001,"close-up photo of a photovoltaic module surface with a localized hot spot defect, uneven brightness, thermal-looking bright patch, realistic solar panel texture, visible cell grid lines","blurry, lowres, watermark, text"
+pv_microcrack_001,"close-up photo of a multicrystalline silicon solar cell with fine hairline micro-cracks, thin branching dark lines across the cell, grey-blue cell surface, visible busbars","blurry, lowres, watermark, text"
+pv_soiling_001,"close-up photo of a dusty photovoltaic module, uneven layer of dust and dirt on the glass, streaks of dried water spots, realistic outdoor lighting","blurry, lowres, watermark, text"
