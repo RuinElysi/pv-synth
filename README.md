@@ -88,6 +88,14 @@ pv-synth gen -p prompts.csv -c examples/config.example.json --out output
 
 ---
 
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/IPAD-SETUP.md](docs/IPAD-SETUP.md) | iPad 端 API Server 配置 + 真实排障记录（含 5 个坑） |
+| [docs/APPLICATIONS.md](docs/APPLICATIONS.md) | 应用场景与能力边界：这套东西还能干什么 |
+| [docs/DATASETS.md](docs/DATASETS.md) | 公开数据集起点与许可注意事项 |
+
 ## 设计说明（为什么这么写）
 
 **为什么先用 HTTP 而不是 gRPC？**
