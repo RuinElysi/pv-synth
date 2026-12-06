@@ -10,6 +10,7 @@ Batch synthetic image generation for photovoltaic defect datasets, driven by a
 local [Draw Things](https://drawthings.ai/) server running on an iPad.
 
 > 状态：`v0.1` — 队列 / 断点续跑 / 重试 / 日志已可用，领域包（`pv`）仍是**待校正的草稿**。
+> 已在真机验证：iPad Pro（M5）+ Draw Things，远程调用出图，冷启动约 18 秒、模型驻留后约 6.5 秒（512×512，12 步）。
 
 ---
 
@@ -25,6 +26,18 @@ local [Draw Things](https://drawthings.ai/) server running on an iPad.
 - 生成 500 张 → 不知道哪张能用
 
 它把这些包成了**可重复、可中断、可续跑**的流程。
+
+## 谁适合用
+
+| 适合 | 不适合 |
+|---|---|
+| 工科学生 / 研究生，想把 AI 用到本专业 | 只想要「一句话出大片」的纯用户 |
+| 数据稀缺领域的算法同学（缺陷、遥感、工业） | 需要文字准确出图（海报排版、证书） |
+| 小团队 / 独立开发者，要大量配图但预算有限 | 需要精确尺寸、工程图纸 |
+| 素材不能上传云端的团队 | 需要成片级视频 |
+
+> 判断标准：**你要的是「大量、可控、重复的视觉数据」，还是「一张好看的图」？**
+> 前者适合，后者不如直接用云端服务。详见 [docs/APPLICATIONS.md](docs/APPLICATIONS.md)。
 
 ## 它不做什么
 
@@ -83,8 +96,11 @@ pv-synth gen -p prompts.csv -c examples/config.example.json --out output
 | 参数 | 含义 |
 |---|---|
 | `--limit N` | 只跑前 N 条，用来试水 |
+| `--attempts N` | 每条任务失败重试次数（默认 3） |
+| `--cooldown S` | 两条任务之间的间隔秒数（默认 3，防过热降频） |
+| `--no-check` | 跳过开跑前的连通性探测 |
 | `--verbose` | 打开调试日志 |
-| `DT_URL` 环境变量 | 默认的服务器地址 |
+| `DT_URL` 环境变量 | 默认的服务器地址，等价于 `--url` |
 
 ---
 

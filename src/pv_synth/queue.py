@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .client import DrawThingsClient, GenerationError
 
@@ -38,15 +40,21 @@ class BatchQueue:
         if not self.cfg.state_file.exists():
             return set()
         try:
-            return set(json.loads(self.cfg.state_file.read_text(encoding="utf-8")))
-        except json.JSONDecodeError:
-            log.warning("state file is corrupt, starting from scratch")
+            data = json.loads(self.cfg.state_file.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            log.warning("state file unreadable or corrupt, starting from scratch")
             return set()
+        if not isinstance(data, list):
+            log.warning("state file has unexpected shape, starting from scratch")
+            return set()
+        return {str(item) for item in data}
 
     def _save_state(self) -> None:
-        self.cfg.state_file.write_text(
-            json.dumps(sorted(self._done), indent=2), encoding="utf-8"
-        )
+        """Write the checkpoint atomically so a crash cannot corrupt it."""
+        payload = json.dumps(sorted(self._done), indent=2)
+        tmp = self.cfg.state_file.with_name(self.cfg.state_file.name + ".tmp")
+        tmp.write_text(payload, encoding="utf-8")
+        os.replace(tmp, self.cfg.state_file)
 
     def is_done(self, key: str) -> bool:
         return key in self._done
@@ -56,13 +64,18 @@ class BatchQueue:
         self._save_state()
 
     # ---------- work ----------
-    def run(self, tasks: list[dict]) -> dict[str, str]:
-        """tasks: [{"id": str, "payload": dict}] -> {id: "ok"|"failed"|"skipped"}"""
+    def run(self, tasks: list[dict[str, Any]]) -> dict[str, str]:
+        """Run the batch.
+
+        ``tasks`` is ``[{"id": str, "payload": dict}]`` and the result maps each
+        id to ``"ok" | "failed" | "skipped"``. One failing task never aborts the
+        rest of the batch.
+        """
         results: dict[str, str] = {}
         total = len(tasks)
 
         for index, task in enumerate(tasks, start=1):
-            key = task["id"]
+            key = str(task["id"])
             if self.is_done(key):
                 log.info("[%d/%d] %s skipped (already done)", index, total, key)
                 results[key] = "skipped"
@@ -79,14 +92,23 @@ class BatchQueue:
                     log.info("[%d/%d] %s ok (%d image)", index, total, key, len(images))
                     break
                 except GenerationError as exc:
-                    log.warning("[%d/%d] %s attempt %d failed: %s", index, total, key, attempt, exc)
-                    if attempt < self.cfg.max_attempts:
-                        time.sleep(self.cfg.retry_delay)
+                    log.warning(
+                        "[%d/%d] %s attempt %d failed: %s", index, total, key, attempt, exc
+                    )
+                except Exception as exc:  # keep the batch alive no matter what
+                    log.error(
+                        "[%d/%d] %s attempt %d crashed: %s", index, total, key, attempt, exc
+                    )
+                if attempt < self.cfg.max_attempts:
+                    time.sleep(self.cfg.retry_delay)
 
             results[key] = status
             if status == "failed":
-                log.error("[%d/%d] %s gave up after %d attempts", index, total, key, self.cfg.max_attempts)
-            time.sleep(self.cfg.cooldown)  # let the device cool down
+                log.error(
+                    "[%d/%d] %s gave up after %d attempts", index, total, key, self.cfg.max_attempts
+                )
+            if self.cfg.cooldown > 0:
+                time.sleep(self.cfg.cooldown)  # let the device cool down
 
         ok = sum(1 for v in results.values() if v == "ok")
         skipped = sum(1 for v in results.values() if v == "skipped")

@@ -7,13 +7,15 @@ with curl. The gRPC path can be added later without changing the queue logic.
 from __future__ import annotations
 
 import base64
+import binascii
 from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 
 
 class GenerationError(RuntimeError):
-    """Raised when the rendering node returns an error or garbage."""
+    """Raised when the rendering node returns an error or unusable payload."""
 
 
 @dataclass
@@ -34,36 +36,61 @@ class DrawThingsClient:
     def close(self) -> None:
         self._client.close()
 
-    def __enter__(self) -> "DrawThingsClient":
+    def __enter__(self) -> DrawThingsClient:
         return self
 
     def __exit__(self, *exc: object) -> None:
         self.close()
 
     def ping(self) -> bool:
-        """Return True if something is listening and answering."""
+        """Return True if something is listening and answering on the port.
+
+        Any HTTP status counts as an answer: Draw Things may reply 404 on ``/``
+        while the generation endpoint is perfectly healthy.
+        """
         try:
             self._client.get("/", timeout=5.0)
-            return True
         except httpx.HTTPError:
             return False
+        return True
 
-    def txt2img(self, payload: dict) -> list[bytes]:
-        """Send one generation request, return decoded PNG bytes."""
+    def txt2img(self, payload: dict[str, Any]) -> list[bytes]:
+        """Send one generation request and return the decoded PNG bytes."""
         try:
             resp = self._client.post("/sdapi/v1/txt2img", json=payload)
             resp.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            detail = exc.response.text[:300].replace("\n", " ")
+            raise GenerationError(
+                f"HTTP {exc.response.status_code} from {self.base_url}: {detail}"
+            ) from exc
         except httpx.HTTPError as exc:
-            raise GenerationError(f"request failed: {exc}") from exc
+            raise GenerationError(
+                f"cannot reach {self.base_url}: {exc}"
+            ) from exc
 
-        body = resp.json()
+        try:
+            body = resp.json()
+        except ValueError as exc:
+            raise GenerationError(
+                f"response is not JSON (endpoint mismatch?): {resp.text[:200]!r}"
+            ) from exc
+
         images = body.get("images") or []
         if not images:
-            raise GenerationError("server returned no images (check the model name)")
+            raise GenerationError(
+                "server returned no images — check that a model is loaded "
+                "on the device and that its name matches the config"
+            )
 
         decoded: list[bytes] = []
         for item in images:
+            if not isinstance(item, str):
+                raise GenerationError(f"unexpected image entry type: {type(item)!r}")
             if "," in item:  # tolerate "data:image/png;base64,..." prefixes
                 item = item.split(",", 1)[1]
-            decoded.append(base64.b64decode(item))
+            try:
+                decoded.append(base64.b64decode(item))
+            except (binascii.Error, ValueError) as exc:
+                raise GenerationError("image payload is not valid base64") from exc
         return decoded
