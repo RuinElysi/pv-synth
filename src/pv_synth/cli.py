@@ -52,7 +52,9 @@ def _load_tasks(prompts: Path, config: Path) -> list[dict[str, Any]]:
         _fail(f"config file not found: {config}  (export it from Draw Things)")
 
     try:
-        base = json.loads(config.read_text(encoding="utf-8"))
+        # utf-8-sig tolerates a BOM, which PowerShell's `Out-File -Encoding utf8`
+        # always writes — a very common way to save config.json on Windows.
+        base = json.loads(config.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         _fail(f"config is not valid JSON: {exc}")
         raise  # unreachable, keeps type checkers happy

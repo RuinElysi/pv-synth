@@ -40,6 +40,16 @@ First working release, verified against a real device
 - A single failing task no longer aborts the whole batch
 - HTTP / JSON / base64 failures now surface as readable `GenerationError` messages
 - `gen` validates CSV columns and pings the device before queueing
+- **`config.json` saved with a UTF-8 BOM is now accepted** — PowerShell's
+  `Out-File -Encoding utf8` always writes a BOM, which used to make the very
+  first run fail on Windows
+
+### Verified
+
+- `pv-synth gen` executed end-to-end against a live device: 1 image in 9.7 s
+  (512×512, 12 steps, including the network round trip)
+- CI green across Ubuntu/Windows × Python 3.10/3.12
+- 28 tests: 5 prompt-pack, 7 queue, 10 HTTP client, 6 CLI config parsing
 
 ### Changed
 

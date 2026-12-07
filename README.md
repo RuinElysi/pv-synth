@@ -11,10 +11,17 @@ local [Draw Things](https://drawthings.ai/) server running on an iPad.
 
 ![example](docs/images/example.jpg)
 
-<sub>↑ 由电脑发命令、iPad 远程生成的第一张图：512×512，12 步，约 6.5 秒。</sub>
+<sub>↑ 链路验证图：512×512，12 步，冷启动 18.2 秒 / 模型驻留后 6.5 秒。</sub>
 
-> 状态：`v0.1` — 队列 / 断点续跑 / 重试 / 日志已可用，领域包（`pv`）仍是**待校正的草稿**。
-> 已在真机验证：iPad Pro（M5）+ Draw Things，远程调用出图，冷启动约 18 秒、模型驻留后约 6.5 秒（512×512，12 步）。
+![draft quality](docs/images/pv-draft-example.jpg)
+
+<sub>↑ `pv_hotspot` 提示词的**当前**产出：电池片、栅线与反光都在，但**没有清晰的热斑**。
+这就是「领域包仍是草稿」的具体含义 —— 提示词还没对照真实数据集校正。
+放在这里，是为了不让任何人误以为 v0.1 已经能产出可用的缺陷样本。</sub>
+
+> 状态：`v0.1.0` — 队列 / 断点续跑 / 重试 / 日志已可用。
+> **已端到端验证**：`pv-synth gen` 真实调用 iPad（M5）+ Draw Things 出图，单张 9.7 秒（含网络往返）。
+> 但领域包 `pv` 仍是草稿（见上图），生成结果**还不能当训练数据用**。
 
 ---
 
