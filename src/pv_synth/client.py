@@ -36,7 +36,9 @@ class DrawThingsClient:
     def close(self) -> None:
         self._client.close()
 
-    def __enter__(self) -> DrawThingsClient:
+    # `Self` needs typing_extensions on Python 3.10, which we do not want as a
+    # runtime dependency just for an annotation.
+    def __enter__(self) -> DrawThingsClient:  # noqa: PYI034
         return self
 
     def __exit__(self, *exc: object) -> None:

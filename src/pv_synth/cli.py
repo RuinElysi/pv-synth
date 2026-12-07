@@ -7,7 +7,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import typer
 from rich.console import Console
@@ -23,6 +23,12 @@ console = Console()
 
 DEFAULT_URL = os.environ.get("DT_URL", "http://127.0.0.1:7860")
 REQUIRED_COLUMNS = ("id", "prompt")
+
+# Module-level singletons: ruff's B008 forbids function calls in defaults.
+DEFAULT_PROMPTS_CSV = Path("prompts.csv")
+DEFAULT_OUTPUT_DIR = Path("output")
+
+UrlOpt = Annotated[str, typer.Option(help="Draw Things HTTP endpoint")]
 
 
 def _setup_logging(verbose: bool) -> None:
@@ -82,7 +88,7 @@ def version() -> None:
 
 
 @app.command()
-def doctor(url: str = typer.Option(DEFAULT_URL, help="Draw Things HTTP endpoint")) -> None:
+def doctor(url: UrlOpt = DEFAULT_URL) -> None:
     """Check whether the rendering node is reachable."""
     console.print(f"checking [bold]{url}[/bold] ...")
     with DrawThingsClient(url) as client:
@@ -111,8 +117,8 @@ def list_packs() -> None:
 
 @app.command()
 def template(
-    pack: str = typer.Option("pv", help="pack name (see: pv-synth packs)"),
-    out: Path = typer.Option(Path("prompts.csv"), help="where to write the CSV"),
+    pack: Annotated[str, typer.Option(help="pack name (see: pv-synth packs)")] = "pv",
+    out: Annotated[Path, typer.Option(help="where to write the CSV")] = DEFAULT_PROMPTS_CSV,
 ) -> None:
     """Write a ready-to-edit prompts CSV for a pack."""
     try:
@@ -134,17 +140,21 @@ def template(
 
 @app.command()
 def gen(
-    prompts: Path = typer.Option(..., "--prompts", "-p", help="CSV with id,prompt,negative"),
-    config: Path = typer.Option(
-        ..., "--config", "-c", help="config.json exported from Draw Things"
-    ),
-    url: str = typer.Option(DEFAULT_URL, help="Draw Things HTTP endpoint"),
-    out: Path = typer.Option(Path("output"), help="output directory"),
-    limit: int = typer.Option(0, help="only run the first N tasks (0 = all)"),
-    attempts: int = typer.Option(3, min=1, help="retries per task"),
-    cooldown: float = typer.Option(3.0, min=0.0, help="seconds to wait between tasks"),
-    no_check: bool = typer.Option(False, "--no-check", help="skip the pre-flight ping"),
-    verbose: bool = typer.Option(False, "--verbose", "-v"),
+    prompts: Annotated[
+        Path, typer.Option("--prompts", "-p", help="CSV with id,prompt,negative")
+    ],
+    config: Annotated[
+        Path, typer.Option("--config", "-c", help="config.json exported from Draw Things")
+    ],
+    url: UrlOpt = DEFAULT_URL,
+    out: Annotated[Path, typer.Option(help="output directory")] = DEFAULT_OUTPUT_DIR,
+    limit: Annotated[int, typer.Option(help="only run the first N tasks (0 = all)")] = 0,
+    attempts: Annotated[int, typer.Option(min=1, help="retries per task")] = 3,
+    cooldown: Annotated[float, typer.Option(min=0.0, help="seconds between tasks")] = 3.0,
+    no_check: Annotated[
+        bool, typer.Option("--no-check", help="skip the pre-flight ping")
+    ] = False,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False,
 ) -> None:
     """Generate images for every row of a prompts CSV."""
     _setup_logging(verbose)

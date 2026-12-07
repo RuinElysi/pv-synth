@@ -95,7 +95,8 @@ class BatchQueue:
                     log.warning(
                         "[%d/%d] %s attempt %d failed: %s", index, total, key, attempt, exc
                     )
-                except Exception as exc:  # keep the batch alive no matter what
+                # Intentionally broad: one bad task must never abort the batch.
+                except Exception as exc:  # noqa: BLE001
                     log.error(
                         "[%d/%d] %s attempt %d crashed: %s", index, total, key, attempt, exc
                     )
