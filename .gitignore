@@ -13,6 +13,14 @@ output/
 logs/
 *.log
 
+# Test artifacts (pytest writes its tmp base into the CWD when the system
+# temp dir is not writable — e.g. inside a sandbox)
+pytest-of-*/
+.pytest_cache/
+.ruff_cache/
+coverage.xml
+htmlcov/
+
 # Local config may contain your device IP
 examples/config.json
 config.json
